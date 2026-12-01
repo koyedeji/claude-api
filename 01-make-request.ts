@@ -1,25 +1,19 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { createMessageHistory } from "./lib/message-history.js";
+import { createChat } from "./lib/chat.js";
+import { extractText } from "./lib/helpers.js";
 
 // Notes: see ./note/01-make-request.md
 
-const client = new Anthropic();
+const chat = createChat();
+chat.setEnableHistory(true);
 
-const history = createMessageHistory([
-  {
-    role: "user",
-    content: "What is quantum computing? Answer in one sentence",
-  },
-]);
+try {
+  const first = await chat.send(
+    "What is quantum computing? Respond in one sentence",
+  );
+  console.log(extractText(first.content));
 
-const message = await client.messages.create({
-  model: "claude-haiku-4-5", // The name of the model used for the request
-  max_tokens: 1000, // A Safety limit on response length
-  messages: history.store(), // conversation history sent to claude (user message, assistant message)
-});
-
-for (const block of message.content) {
-  if (block.type === "text") {
-    console.log(block.text);
-  }
+  const second = await chat.send("write another sentence");
+  console.log(extractText(second.content));
+} catch (err) {
+  console.error(err);
 }
