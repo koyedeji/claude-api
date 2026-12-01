@@ -1,5 +1,14 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
+export function printWith(char: string, msg: string) {
+  const lenght = msg.length;
+  return (
+    char.repeat(Math.ceil(lenght / 2)) +
+    msg +
+    char.repeat(Math.ceil(lenght / 2))
+  );
+}
+
 export function extractText(blocks: Anthropic.ContentBlock[]) {
   return blocks
     .filter(
