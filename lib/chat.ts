@@ -16,7 +16,7 @@ class Chat {
   private history = createMessageHistory();
   private isHistoryEnabled = false;
 
-  setEnableHistory(val: boolean) {
+  enableHistory(val: boolean) {
     this.isHistoryEnabled = val;
   }
 
