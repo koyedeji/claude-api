@@ -1,12 +1,8 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
 export function printWith(char: string, msg: string) {
-  const lenght = msg.length;
-  return (
-    char.repeat(Math.ceil(lenght / 2)) +
-    msg +
-    char.repeat(Math.ceil(lenght / 2))
-  );
+  const str = char.repeat(Math.ceil(msg.length / 2));
+  return `${str}${msg}${str}`;
 }
 
 export function extractText(blocks: Anthropic.ContentBlock[]) {
@@ -27,19 +23,19 @@ export interface StreamHandler {
 
 export function processStream(
   event: Anthropic.Messages.RawMessageStreamEvent,
-  streamHandlers: StreamHandler,
+  handlers: StreamHandler,
 ) {
   switch (event.type) {
     case "content_block_delta":
       if (event.delta.type === "text_delta") {
-        streamHandlers.onText(event.delta.text);
+        handlers.onText(event.delta.text);
       }
       break;
     case "message_delta":
-      streamHandlers.onStop(event.delta.stop_reason);
+      handlers.onStop(event.delta.stop_reason);
       break;
     case "message_start":
-      streamHandlers.onStart();
+      handlers.onStart();
       break;
   }
 }

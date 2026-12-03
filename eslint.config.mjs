@@ -17,6 +17,14 @@ export default defineConfig(
         projectService: true,
       },
     },
+    rules: {
+      "@typescript-eslint/no-confusing-void-expression": [
+        "error",
+        {
+          ignoreArrowShorthand: true
+        },
+      ],
+    },
   },
   eslintConfigPrettier,
 );
