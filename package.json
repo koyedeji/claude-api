@@ -6,7 +6,8 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "01-making-request": "tsx 01-make-request.ts",
-    "02-multi-turn-conversation": "tsx 02-multi-turn-conversation.ts"
+    "02-multi-turn-conversation": "tsx 02-multi-turn-conversation.ts",
+    "03-system-prompts": "tsx 03-system-prompt.ts"
   },
   "keywords": [],
   "author": "",
