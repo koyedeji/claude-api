@@ -6,7 +6,7 @@ const client = new Anthropic();
 
 type ChatOptions = Omit<
   Anthropic.Messages.MessageCreateParamsNonStreaming,
-  "max_tokens" | "model" | "messages"
+  "max_tokens" | "model" | "messages" | "system"
 > & {
   max_tokens?: number;
   model?: Anthropic.Model;
@@ -15,13 +15,22 @@ type ChatOptions = Omit<
 class Chat {
   private history = createMessageHistory();
   private isHistoryEnabled = false;
+  private systemPrompt:
+    string | Anthropic.Messages.TextBlockParam[] | undefined;
 
   enableHistory(val: boolean) {
     this.isHistoryEnabled = val;
+    return this;
   }
 
   resetHistory() {
     this.history.empty();
+    return this;
+  }
+
+  setSystem(message: string | Anthropic.Messages.TextBlockParam[] | undefined) {
+    this.systemPrompt = message;
+    return this;
   }
 
   async send(text: string, options: ChatOptions = {}) {
@@ -33,6 +42,7 @@ class Chat {
       messages: this.isHistoryEnabled
         ? [...this.history.store(), userMsg]
         : [userMsg],
+      ...(this.systemPrompt && { system: this.systemPrompt }),
     });
 
     const complete =
