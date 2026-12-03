@@ -5,10 +5,10 @@ import { createChat } from "./lib/chat.js";
 const chat = createChat();
 
 try {
-  const messages = await chat.send(
+  const { message } = await chat.send(
     "What is quantum computing? Respond in one sentence",
   );
-  for (const block of messages.content) {
+  for (const block of message.content) {
     if (block.type === "text") {
       console.log(block.text);
     }

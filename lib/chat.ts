@@ -1,6 +1,15 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { createMessageHistory } from "./message-history.js";
-import { DEFAULT_MAX_TOKENS, DEFAULT_MODEL } from "./constants.js";
+import {
+  DEFAULT_MAX_TOKENS,
+  DEFAULT_MAX_TOKENS_STREAM,
+  DEFAULT_MODEL,
+} from "./constants.js";
+import {
+  isTurnComplete,
+  processStream,
+  type StreamHandler,
+} from "./helpers.js";
 
 const client = new Anthropic();
 
@@ -12,14 +21,18 @@ type ChatOptions = Omit<
   model?: Anthropic.Model;
 };
 
+type StreamOptions = ChatOptions & {
+  handlers: StreamHandler;
+};
+
 class Chat {
   private history = createMessageHistory();
   private isHistoryEnabled = false;
   private systemPrompt:
     string | Anthropic.Messages.TextBlockParam[] | undefined;
 
-  enableHistory(val: boolean) {
-    this.isHistoryEnabled = val;
+  enableHistory(enabled: boolean) {
+    this.isHistoryEnabled = enabled;
     return this;
   }
 
@@ -34,38 +47,61 @@ class Chat {
   }
 
   async send(text: string, options: ChatOptions = {}) {
-    const userMsg: Anthropic.MessageParam = { role: "user", content: text };
-    const message = await client.messages.create({
+    const { params, userMsg } = this.buildParams(text, options);
+
+    const message = await client.messages.create(params);
+
+    return { message, saved: this.manageHistory({ userMsg, message }) };
+  }
+
+  async stream(text: string, { handlers, ...remaining }: StreamOptions) {
+    const { params, userMsg } = this.buildParams(text, {
+      max_tokens: DEFAULT_MAX_TOKENS_STREAM,
+      ...remaining,
+    });
+    const streamResp = client.messages.stream(params);
+
+    for await (const event of streamResp) {
+      processStream(event, handlers);
+    }
+
+    const message = await streamResp.finalMessage();
+
+    return { message, saved: this.manageHistory({ userMsg, message }) };
+  }
+
+  private manageHistory({
+    userMsg,
+    message,
+  }: {
+    userMsg: Anthropic.UserMessageParam;
+    message: Anthropic.Message;
+  }) {
+    if (!this.isHistoryEnabled || !isTurnComplete(message.stop_reason))
+      return false;
+
+    this.history.add([
+      userMsg,
+      { role: "assistant", content: message.content },
+    ]);
+    return true;
+  }
+
+  private buildParams(text: string, options: ChatOptions = {}) {
+    const userMsg: Anthropic.UserMessageParam = { role: "user", content: text };
+
+    const params = {
       model: DEFAULT_MODEL,
       max_tokens: DEFAULT_MAX_TOKENS,
       ...options,
+      ...(this.systemPrompt &&
+        this.systemPrompt.length > 0 && { system: this.systemPrompt }),
       messages: this.isHistoryEnabled
         ? [...this.history.store(), userMsg]
         : [userMsg],
-      ...(this.systemPrompt && { system: this.systemPrompt }),
-    });
-
-    const complete =
-      message.stop_reason === "end_turn" ||
-      message.stop_reason === "stop_sequence";
-
-    if (this.isHistoryEnabled) {
-      if (!complete) {
-        throw new Error(
-          `The history was not saved: stop_reason=${message.stop_reason ?? ""}`,
-          { cause: message },
-        );
-      }
-      this.history.add([
-        userMsg,
-        { role: "assistant", content: message.content },
-      ]);
-    }
-
-    return message;
+    };
+    return { userMsg, params };
   }
 }
 
-export const createChat = () => {
-  return new Chat();
-};
+export const createChat = () => new Chat();

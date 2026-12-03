@@ -10,13 +10,13 @@ const chat = createChat();
 chat.enableHistory(true);
 
 try {
-  const first = await chat.send(
+  const { message: first } = await chat.send(
     "What is quantum computing? respond in one sentence",
   );
   console.log(printWith("*", "First Response"));
   console.log(extractText(first.content));
 
-  const second = await chat.send("write another sentence");
+  const { message: second } = await chat.send("write another sentence");
   console.log(printWith("*", "Second Response"));
   console.log(extractText(second.content));
 } catch (e) {
